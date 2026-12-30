@@ -1,0 +1,12 @@
+.html-artifact{margin:12px 0;border:1px solid #506076;border-radius:10px;overflow:hidden;min-width:0}
+.html-artifact-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;background:#192735}
+.html-artifact-toolbar strong{margin-right:auto;font-size:.9rem}
+.html-artifact-toolbar button{padding:6px 12px;border:1px solid #62778e;border-radius:7px;background:#263b4d;color:#f3f8ff;cursor:pointer;font:inherit}
+.html-artifact-toolbar button:hover{background:#35526c}
+.html-artifact-toolbar button:focus-visible{outline:2px solid #a6d8ff;outline-offset:2px}
+.html-artifact-status{font-size:.82rem;padding:0 12px;color:#aabbd0}
+.html-artifact-status:not(:empty){padding:8px 12px}
+.html-artifact-source{margin:0!important;padding:12px;max-height:440px;overflow:auto;white-space:pre!important}
+.html-artifact-copy{box-sizing:border-box;display:block;width:calc(100% - 24px);min-height:160px;margin:12px;padding:10px;background:#101820;color:#eaf2fb;font:13px/1.5 monospace;resize:vertical}
+.html-artifact-copy[hidden],.html-artifact-source[hidden],.html-artifact-preview[hidden]{display:none!important}
+.html-artifact-frame{display:block;border:0;width:100%;height:480px;min-height:240px;background:white;resize:vertical}

@@ -1,0 +1,21 @@
+#persistentDory { margin: 8px 0 0; border: 1px solid #58717666; border-radius: 10px; padding: 7px 9px; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; flex: none; }
+#persistentDory > summary { cursor: pointer; font-weight: 650; padding: 2px 0; }
+#persistentDory .agentHead { display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; width: calc(100% - 16px); vertical-align: middle; }
+#persistentDory .agentPill { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: #1d2a38; color: #b5c6da; border: 1px solid #304255; }
+#persistentDory .agentPill[data-state="waiting"], #persistentDory .agentPill[data-state="running"] { background: #153438; color: #7ee5d6; border-color: #2f6c72; }
+#persistentDory .agentPill[data-state="error"] { background: #362023; color: #ffbbaa; border-color: #6b3b42; }
+#persistentDory .agentStatus { font-weight: 650; }
+#persistentDory .agentLive { background: #1e333866; border: 1px solid #4fa3b855; border-radius: 6px; padding: 5px 7px; font-family: ui-monospace, monospace; font-size: 11px; margin: 4px 0; }
+#persistentDory .agentHint, #persistentDory .agentNext { opacity: .8; }
+#persistentDory .agentButtons { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+#persistentDory .agentGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#persistentDory .agentChecks { display: flex; flex-direction: column; gap: 2px; margin: 6px 0; }
+#persistentDory .agentChecks label { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+#persistentDory .agentChecks input { width: auto; margin: 0; }
+#persistentDory button { padding: 5px 8px; font-size: 12px; }
+#persistentDory details { margin-top: 9px; border-top: 1px solid #58717633; padding-top: 6px; }
+#persistentDory label { display: block; margin: 6px 0; }
+#persistentDory input, #persistentDory select, #persistentDory textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; margin-top: 4px; padding: 6px; color: inherit; background: transparent; border: 1px solid #58717677; border-radius: 5px; }
+#persistentDory textarea { resize: vertical; }
+#persistentDory .agentError { color: #df8b75; white-space: pre-line; }
+#persistentDory .agentTasks p { white-space: pre-line; border-bottom: 1px solid #58717633; padding-bottom: 7px; }

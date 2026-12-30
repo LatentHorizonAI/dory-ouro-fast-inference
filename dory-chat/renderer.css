@@ -1,0 +1,36 @@
+/* Scoped overrides for the existing .body, p, em, pre and code rules. */
+.dory-markdown{width:100%;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.7}
+.dory-markdown>:first-child{margin-top:0}.dory-markdown>:last-child{margin-bottom:0}
+.dory-markdown p{margin:.65em 0;color:inherit}
+.dory-markdown h1,.dory-markdown h2,.dory-markdown h3,.dory-markdown h4,.dory-markdown h5,.dory-markdown h6{color:inherit;font-weight:650;line-height:1.35;letter-spacing:normal;margin:1.1em 0 .45em}
+.dory-markdown h1{font-size:1.65em}.dory-markdown h2{font-size:1.4em}.dory-markdown h3{font-size:1.2em}.dory-markdown h4,.dory-markdown h5,.dory-markdown h6{font-size:1em}
+.dory-markdown em{font-style:italic;margin:0}.dory-markdown strong{font-weight:700}
+.dory-markdown a{color:var(--a,#7ee5d6);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.dory-markdown a:focus-visible,.dory-markdown [tabindex]:focus-visible,.dory-markdown button:focus-visible{outline:2px solid var(--a,#7ee5d6);outline-offset:3px}
+.dory-markdown ul,.dory-markdown ol{margin:.65em 0;padding-left:1.6em}.dory-markdown li{margin:.3em 0}.dory-markdown li>p{margin:.3em 0}.dory-markdown li>ul,.dory-markdown li>ol{margin:.3em 0}
+.dory-markdown .md-task-item{list-style:none}.dory-markdown .md-task-item>input{accent-color:var(--a,#7ee5d6);margin:0 .25em 0 -1.25em}
+.dory-markdown blockquote{margin:.8em 0;padding:.05em 0 .05em 1em;border-left:3px solid var(--a,#7ee5d6);color:var(--mute,#a1afc2)}
+.dory-markdown hr{border:0;border-top:1px solid var(--b,#2b3543);margin:1.25em 0}
+.dory-markdown code{font-family:Consolas,"Cascadia Code",ui-monospace,monospace;font-size:.9em}
+.dory-markdown .md-inline-code{background:#0c1219;border:1px solid #293646;border-radius:5px;padding:.08em .3em;white-space:break-spaces}
+.dory-markdown .md-code-block{width:100%;min-width:0;margin:.8em 0;border:1px solid var(--b,#2b3543);border-radius:10px;background:#0c1219;overflow:hidden}
+.dory-markdown .md-code-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:7px 12px;border-bottom:1px solid var(--b,#2b3543);color:var(--mute,#a1afc2);font-size:12px;line-height:1.5;background:#151e29}
+.dory-markdown .md-code-language{font-family:Consolas,ui-monospace,monospace;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dory-markdown .md-copy-status{margin-left:auto;font-size:12px}
+.dory-markdown .md-copy-code{flex:none;border:1px solid #415165;border-radius:7px;font:inherit;color:var(--text,#ecf1fa);padding:5px 9px;background:transparent;cursor:pointer}
+.dory-markdown .md-copy-code:hover{background:#253141}
+.dory-markdown .md-copy-code:disabled{opacity:.6;cursor:wait}
+.dory-markdown .md-copy-fallback{padding:10px 12px;border-bottom:1px solid var(--b,#2b3543);background:#172630}
+.dory-markdown .md-copy-textarea{display:block;box-sizing:border-box;width:100%;max-height:260px;min-height:90px;resize:vertical;padding:10px;border:1px solid #527080;border-radius:6px;background:#0c1219;color:var(--text,#ecf1fa);font:13px/1.5 Consolas,"Cascadia Code",ui-monospace,monospace;white-space:pre;overflow:auto;overflow-wrap:normal}
+.dory-markdown .md-code-scroll{box-sizing:border-box;display:block;max-width:100%;margin:0;padding:14px;overflow:auto;white-space:pre;overflow-wrap:normal;border-radius:0;line-height:1.5;font-size:14px;tab-size:4;overscroll-behavior-inline:contain}
+.dory-markdown .md-code-scroll>code{display:block;min-width:max-content;padding:0;border:0;border-radius:0;background:none;font-size:inherit;white-space:pre;overflow-wrap:normal}
+.dory-markdown .md-table-wrap{display:block;max-width:100%;overflow:auto;margin:.85em 0;border:1px solid var(--b,#2b3543);border-radius:9px;overscroll-behavior-inline:contain}
+.dory-markdown .md-table{border-collapse:collapse;min-width:100%;width:max-content;max-width:none;font-size:.93em;line-height:1.5;text-align:left}
+.dory-markdown .md-table th,.dory-markdown .md-table td{border-bottom:1px solid var(--b,#2b3543);border-right:1px solid var(--b,#2b3543);padding:10px 13px;vertical-align:top;max-width:32em;min-width:6em;overflow-wrap:anywhere}
+.dory-markdown .md-table th{background:#1b2836;font-weight:650;color:var(--text,#ecf1fa)}
+.dory-markdown .md-table tr:nth-child(even) td{background:#17212b}
+.dory-markdown .md-table tr:last-child td{border-bottom:0}.dory-markdown .md-table th:last-child,.dory-markdown .md-table td:last-child{border-right:0}
+.dory-markdown .md-align-left{text-align:left}.dory-markdown .md-align-center{text-align:center}.dory-markdown .md-align-right{text-align:right}
+.dory-markdown .md-literal-html,.dory-markdown .md-fallback{white-space:pre-wrap;overflow-wrap:anywhere}
+.dory-markdown .md-fallback{max-width:100%;overflow:auto;font:inherit;background:transparent;padding:0}
+@media(max-width:540px){.dory-markdown .md-table th,.dory-markdown .md-table td{padding:8px 10px}.dory-markdown .md-code-toolbar{gap:7px}.dory-markdown .md-code-scroll{font-size:13px;padding:11px}}

@@ -1,0 +1,42 @@
+/* Additions to the existing Dory Chat stylesheet. */
+.composer .line{align-items:flex-end;gap:12px}
+.composer .options{min-width:0;flex:1;gap:5px 14px}
+.toolStepsLabel{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;color:var(--mute)}
+.toolStepsLabel select{padding:4px 8px;min-width:55px;font-size:13px;line-height:1.4;background:#15202b;border-radius:7px}
+.toolStepsLabel:has(select:disabled){opacity:.58}
+#computerLabel{white-space:nowrap}
+#config #serverAuth{width:100%;font:inherit;padding:9px 11px;border:1px solid #3c4b60;background:#101720;border-radius:9px}
+#config .credentialHint{font-size:12px;line-height:1.5;color:var(--mute);margin:9px 0 3px}
+#config #clearLabel{align-items:flex-start;line-height:1.5}
+#config #clearLabel input{margin-top:2px}
+#config #presets button{font:inherit;text-align:left}
+#approval:has(#approvalTitle:not(:empty)){unicode-bidi:plaintext}
+.assistant .body.dory-markdown{align-self:stretch}
+.toolLog .desktopPreview{margin:10px 0;max-width:100%}
+.toolLog .desktopPreview img{display:block;max-width:min(100%,580px);height:auto;max-height:340px;object-fit:contain;border:1px solid var(--b);border-radius:8px;background:#0c1219}
+.toolLog .desktopPreview a{display:inline-block;max-width:100%;color:var(--a);font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.toolLog .desktopPreview figcaption{font-size:12px;color:var(--mute);margin-top:4px}
+@media(max-width:560px){.composer .options{gap:4px 10px}.toolStepsLabel{font-size:12px;gap:5px}.toolStepsLabel select{font-size:12px;min-width:46px;padding:4px 6px}.composer .line{gap:8px}}
+@media(max-width:390px){.composer .options{gap:4px 8px}.toolStepsLabel{font-size:11px}}
+
+
+#config #credentialHint{font-size:13px;line-height:1.5;color:var(--mute);margin:10px 0}
+#config #toolList summary{cursor:pointer;padding:8px 0}
+#config #toolList ul{max-height:200px;overflow:auto;margin-top:6px}
+#config #presets{display:flex;flex-wrap:wrap;gap:8px}
+#config #presets button[aria-pressed="true"]{border-color:var(--a);color:var(--a)}
+#config{max-height:calc(100dvh - 36px);overflow:auto}
+.check.inactive{color:var(--mute);opacity:.82}
+.check.inactive input{accent-color:#687b92}
+.jetsonChoice{display:inline-flex;align-items:center;gap:4px}
+#consultJetson{padding:7px 11px;border:1px solid #35505c;background:#15252d;color:#a3efe6;font-size:13px;white-space:nowrap}
+#consultJetson:hover:not(:disabled){background:#1e3540}
+#jetsonSettings{padding:6px 8px;border:1px solid #35505c;background:#15252d;color:#a3efe6;line-height:1}
+#jetsonSettings:hover:not(:disabled){background:#1e3540}
+#jetsonConfig{max-height:calc(100dvh - 36px);overflow:auto}
+#jetsonConfig select{width:100%;font:inherit;padding:9px 11px;border:1px solid #3c4b60;background:#101720;color:var(--fg,#e6eef8);border-radius:9px}
+#jetsonConfig .jetsonMeta{font-size:12px;line-height:1.5;color:var(--mute);margin:8px 0}
+#jetsonStatus{padding:9px 11px;border:1px solid #2d3b4d;background:#0e151e;border-radius:9px;font-size:13px;line-height:1.45;margin:10px 0}
+#jetsonConfigMessage{font-size:13px;line-height:1.45;margin:8px 0;color:var(--mute)}
+#jetsonConfigMessage.err{color:#f59e9e}
+

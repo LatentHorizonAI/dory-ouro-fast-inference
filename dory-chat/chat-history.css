@@ -1,0 +1,23 @@
+/* Search box above the chat list. Colours come from style.css. */
+#historySearch{margin:0 0 10px;flex:none}
+#historyQuery{width:100%;padding:7px 10px;font-size:13.5px;border:1px solid var(--b);border-radius:10px;background:#111922;color:var(--text)}
+#historyQuery::placeholder{color:#95a6bb}
+#historyQuery:hover{border-color:#3c4b60}
+#historyQuery:focus-visible{outline:2px solid var(--a);outline-offset:0;border-color:transparent}
+#historyNote{color:var(--mute);font-size:12.5px;margin:0 6px 6px;overflow-wrap:anywhere;flex:none}
+#historyResults{flex:1 1 260px;min-height:min(260px,44dvh);overflow-y:auto}
+#historyResults button{display:block;width:100%;text-align:left;padding:8px 10px;margin:2px 0;color:var(--mute);font-size:13.5px;line-height:1.4;border-radius:9px}
+#historyResults .current{background:#1b2531;color:#f0f5fe}
+#historyResults .hitTop{display:flex;align-items:baseline;gap:8px}
+#historyResults .hitTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d5dfec;font-weight:500}
+#historyResults time{flex:none;font-size:11.5px;color:var(--mute)}
+#historyResults .hitQuote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
+#historyResults mark{background:none;color:var(--a);font-weight:600}
+#historyKept{flex:none;display:flex;flex-direction:column;gap:6px;background:#12272f;border:1px solid #2b5c64;border-radius:10px;color:#d8f4ef;font-size:12.5px;padding:8px 10px;margin:0 0 8px;line-height:1.4}
+#historyKept .keptText{font-weight:500}
+#historyKept .keptActions{display:flex;gap:6px}
+#historyKept .keptShow{flex:1;padding:5px 9px;background:var(--a);color:#0f2f31;font-weight:600;border-radius:7px;font-size:12.5px}
+#historyKept .keptShow:hover{background:#aff6ee}
+#historyKept .keptDrop{padding:5px 8px;border:1px solid #355460;border-radius:7px;color:#c3d4e3;font-size:12px}
+#historyKept .keptDrop:hover{color:#ffbbaa;border-color:#69464d}
+::highlight(dory-found){background:#7ee5d6;color:#0c1118}

@@ -1,0 +1,292 @@
+// Native Windows Rattle BF16 Recurrent-First GPU Planner for NVIDIA Nemotron-Labs Dory 2.0 4B.
+// Proves VRAM budget safety (zero WDDM spill) and strict recurrent-first priority:
+//   1. All 24 recurrent layers (blk.14..37, executed K=1..4 times per token) first,
+//   2. All 3 tiny non-recurrent attention layers (blk.5, 12, 42; 49-56 MiB each),
+//   3. Non-recurrent SSM layers (105-113 MiB each),
+//   4. Non-recurrent FFN layers (145-152 MiB each),
+//   5. output.weight (768 MiB) only if all 52 layers already fit on GPU.
+// Compiled natively with D:\SG\rattle-dist-20261229-v2\rattle-windows-x86_64\rattle-win.ps1 -Optimize.
+
+fn bf16_layer_mib(idx: u64) -> u64 {
+    if idx == 5 || idx == 12 { return 49; }
+    if idx == 19 || idx == 26 || idx == 33 || idx == 42 { return 56; }
+    if idx == 0 || idx == 2 || idx == 4 || idx == 7 || idx == 9 || idx == 11 { return 105; }
+    if idx == 1 || idx == 3 || idx == 6 || idx == 8 || idx == 10 || idx == 13 { return 145; }
+    if idx == 14 || idx == 16 || idx == 18 || idx == 21 || idx == 23 || idx == 25 ||
+       idx == 28 || idx == 30 || idx == 32 || idx == 35 || idx == 37 ||
+       idx == 39 || idx == 41 || idx == 44 || idx == 46 || idx == 48 || idx == 50 { return 113; }
+    if idx < 52 { return 152; }
+    0
+}
+
+fn bf16_is_recurrent(idx: u64) -> u64 {
+    if idx >= 14 && idx <= 37 { 1 } else { 0 }
+}
+
+// Strict priority order:
+//   Ranks  0..23: all 24 recurrent layers (14..37), smallest first (3 attn, 11 ssm, 10 ffn)
+//   Ranks 24..26: 3 tiny non-recurrent attention layers (5, 12, 42)
+//   Ranks 27..38: 12 non-recurrent SSM layers (6 input 105 MiB, 6 output 113 MiB)
+//   Ranks 39..51: 13 non-recurrent FFN layers (6 input 145 MiB, 7 output 152 MiB)
+fn bf16_priority_layer(rank: u64) -> u64 {
+    if rank == 0  { return 19; }
+    if rank == 1  { return 26; }
+    if rank == 2  { return 33; }
+    if rank == 3  { return 14; }
+    if rank == 4  { return 16; }
+    if rank == 5  { return 18; }
+    if rank == 6  { return 21; }
+    if rank == 7  { return 23; }
+    if rank == 8  { return 25; }
+    if rank == 9  { return 28; }
+    if rank == 10 { return 30; }
+    if rank == 11 { return 32; }
+    if rank == 12 { return 35; }
+    if rank == 13 { return 37; }
+    if rank == 14 { return 15; }
+    if rank == 15 { return 17; }
+    if rank == 16 { return 20; }
+    if rank == 17 { return 22; }
+    if rank == 18 { return 24; }
+    if rank == 19 { return 27; }
+    if rank == 20 { return 29; }
+    if rank == 21 { return 31; }
+    if rank == 22 { return 34; }
+    if rank == 23 { return 36; }
+    if rank == 24 { return 5;  }
+    if rank == 25 { return 12; }
+    if rank == 26 { return 42; }
+    if rank == 27 { return 0;  }
+    if rank == 28 { return 2;  }
+    if rank == 29 { return 4;  }
+    if rank == 30 { return 7;  }
+    if rank == 31 { return 9;  }
+    if rank == 32 { return 11; }
+    if rank == 33 { return 39; }
+    if rank == 34 { return 41; }
+    if rank == 35 { return 44; }
+    if rank == 36 { return 46; }
+    if rank == 37 { return 48; }
+    if rank == 38 { return 50; }
+    if rank == 39 { return 1;  }
+    if rank == 40 { return 3;  }
+    if rank == 41 { return 6;  }
+    if rank == 42 { return 8;  }
+    if rank == 43 { return 10; }
+    if rank == 44 { return 13; }
+    if rank == 45 { return 38; }
+    if rank == 46 { return 40; }
+    if rank == 47 { return 43; }
+    if rank == 48 { return 45; }
+    if rank == 49 { return 47; }
+    if rank == 50 { return 49; }
+    51
+}
+
+// Attention KV KiB per token across K=1..4 loops (6/9/12/15 caches of 4 KiB).
+// kv_code: 0=f16, 1=q8_0, 2=q4_0
+fn bf16_kv_kib_per_tok(loops: u64, kv_code: u64) -> u64 {
+    let k = if loops < 1 { 1 } else if loops > 4 { 4 } else { loops };
+    if kv_code == 0 {
+        if k == 1 { 24 } else if k == 2 { 36 } else if k == 3 { 48 } else { 60 }
+    } else if kv_code == 1 {
+        if k == 1 { 13 } else if k == 2 { 19 } else if k == 3 { 26 } else { 32 }
+    } else {
+        if k == 1 { 7 } else if k == 2 { 10 } else if k == 3 { 14 } else { 17 }
+    }
+}
+
+// Calibrated VRAM reserve: KV cache + SSM/recurrent state + CUDA compute + op-offload prefill staging + safety margin.
+fn bf16_reserve_mib(ctx: u64, loops: u64, kv_code: u64, ubatch: u64) -> u64 {
+    let kib = bf16_kv_kib_per_tok(loops, kv_code);
+    let safe_ctx = if ctx > 262144 { 262144 } else { ctx };
+    let kv_mib = (safe_ctx * kib + 1023) / 1024;
+    // Calibrated on RTX 2060 6GB with --load-mode none and op-offload enabled:
+    // base CUDA/SSM state + op-offload staging + compute scratch
+    let scratch_mib = if ubatch >= 256 { 1024 } else if ubatch >= 128 { 832 } else { 672 };
+    kv_mib + scratch_mib
+}
+
+// Choose optimal ubatch for prefill speed without starving all 24 recurrent layers (2931 MiB).
+fn bf16_pick_ubatch(free_mib: u64, ctx: u64, loops: u64, kv_code: u64) -> u64 {
+    let r256 = bf16_reserve_mib(ctx, loops, kv_code, 256);
+    // Prefer ubatch=256 when all 24 recurrent + 3 attn + 5 SSM (3606 MiB) fit comfortably.
+    if free_mib >= r256 + 3606 { return 256; }
+    let r128 = bf16_reserve_mib(ctx, loops, kv_code, 128);
+    // Use ubatch=128 when all 24 recurrent layers (2931 MiB) fit with it.
+    if free_mib >= r128 + 2931 { return 128; }
+    64
+}
+
+fn bf16_plan_gpu_mask(free_mib: u64, ctx: u64, loops: u64, kv_code: u64, ubatch: u64) -> u64 {
+    let res = bf16_reserve_mib(ctx, loops, kv_code, ubatch);
+    if free_mib <= res { return 0; }
+    let budget = free_mib - res;
+    let mut used: u64 = 0;
+    let mut mask: u64 = 0;
+    let mut rank: u64 = 0;
+    while rank < 52 {
+        let idx = bf16_priority_layer(rank);
+        let cost = bf16_layer_mib(idx);
+        if used + cost <= budget {
+            used = used + cost;
+            mask = mask | (1u64 << idx);
+        } else if rank < 24 {
+            // Keep scanning smaller recurrent layers only if rank < 24; once even recurrent doesn't fit, check tiny attn
+            // Still safe because greedy scan always checks used + cost <= budget.
+        }
+        rank = rank + 1;
+    }
+    mask
+}
+
+fn bf16_mask_mib(mask: u64) -> u64 {
+    let mut total: u64 = 0;
+    let mut i: u64 = 0;
+    while i < 52 {
+        if ((mask >> i) & 1u64) != 0 {
+            total = total + bf16_layer_mib(i);
+        }
+        i = i + 1;
+    }
+    total
+}
+
+fn bf16_mask_count(mask: u64) -> u64 {
+    let mut cnt: u64 = 0;
+    let mut i: u64 = 0;
+    while i < 52 {
+        if ((mask >> i) & 1u64) != 0 { cnt = cnt + 1; }
+        i = i + 1;
+    }
+    cnt
+}
+
+fn bf16_mask_rec_count(mask: u64) -> u64 {
+    let mut cnt: u64 = 0;
+    let mut i: u64 = 14;
+    while i <= 37 {
+        if ((mask >> i) & 1u64) != 0 { cnt = cnt + 1; }
+        i = i + 1;
+    }
+    cnt
+}
+
+fn bf16_output_on_gpu(free_mib: u64, ctx: u64, loops: u64, kv_code: u64, ubatch: u64, mask: u64) -> u64 {
+    let cnt = bf16_mask_count(mask);
+    if cnt < 52 { return 0; }
+    let res = bf16_reserve_mib(ctx, loops, kv_code, ubatch);
+    let used = bf16_mask_mib(mask);
+    if used + res + 768 <= free_mib { 1 } else { 0 }
+}
+
+fn bf16_virtual_gpu_layers(mask: u64, loops: u64) -> u64 {
+    let k = if loops < 1 { 1 } else if loops > 4 { 4 } else { loops };
+    let rec = bf16_mask_rec_count(mask);
+    let nonrec = bf16_mask_count(mask) - rec;
+    rec * k + nonrec
+}
+
+fn bf16_verify_invariants(free_mib: u64, ctx: u64, loops: u64, kv_code: u64) -> u64 {
+    let ub = bf16_pick_ubatch(free_mib, ctx, loops, kv_code);
+    let res = bf16_reserve_mib(ctx, loops, kv_code, ub);
+    let mask = bf16_plan_gpu_mask(free_mib, ctx, loops, kv_code, ub);
+    let used = bf16_mask_mib(mask);
+    let cnt = bf16_mask_count(mask);
+    let rec = bf16_mask_rec_count(mask);
+    let out_gpu = bf16_output_on_gpu(free_mib, ctx, loops, kv_code, ub, mask);
+    let total_used = used + if out_gpu == 1 { 768 } else { 0 };
+    if cnt > 52 { return 0; }
+    if cnt > 0 && total_used + res > free_mib { return 0; }
+    if free_mib >= res + 2931 && rec != 24 { return 0; }
+    let all52: u64 = (1u64 << 52) - 1u64;
+    if (mask & (!all52)) != 0 { return 0; }
+    1
+}
+
+fn parse_u64(b: &[u8]) -> u64 {
+    let mut acc: u64 = 0;
+    let mut i: usize = 0;
+    while i < b.len() {
+        let c = b[i];
+        if c >= 48u8 && c <= 57u8 {
+            let d = (c - 48u8) as u64;
+            if acc <= 1844674407370955160u64 { acc = acc * 10u64 + d; }
+        }
+        i = i + 1;
+    }
+    acc
+}
+
+fn eq_bytes(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() { return false; }
+    let mut i: usize = 0;
+    while i < a.len() {
+        if a[i] != b[i] { return false; }
+        i = i + 1;
+    }
+    true
+}
+
+fn main() -> u8 {
+    let mut it = std::env::args();
+    let _prog = it.next_bytes();
+    let cmd = match it.next_bytes() {
+        Some(b) => b,
+        None => {
+            println!("{{\"error\":\"usage: plan <free_mib> <ctx> <loops> <kv_code> | self-test\"}}");
+            return 2;
+        }
+    };
+
+    if eq_bytes(cmd, b"self-test") {
+        let mut ok: u64 = 1;
+        let mut checked: u64 = 0;
+        let mut f: u64 = 512;
+        while f <= 24576 {
+            let mut c_idx: u64 = 0;
+            while c_idx < 5 {
+                let ctx: u64 = if c_idx == 0 { 8192 } else if c_idx == 1 { 16384 } else if c_idx == 2 { 32768 } else if c_idx == 3 { 65536 } else { 131072 };
+                let mut k: u64 = 1;
+                while k <= 4 {
+                    let mut kv: u64 = 0;
+                    while kv < 3 {
+                        if bf16_verify_invariants(f, ctx, k, kv) == 0 { ok = 0; }
+                        checked = checked + 1;
+                        kv = kv + 1;
+                    }
+                    k = k + 1;
+                }
+                c_idx = c_idx + 1;
+            }
+            f = f + 512;
+        }
+        println!("{{\"ok\":{},\"checked\":{}}}", ok == 1, checked);
+        return if ok == 1 { 0 } else { 1 };
+    }
+
+    if eq_bytes(cmd, b"plan") {
+        let free_mib = match it.next_bytes() { Some(b) => parse_u64(b), None => 0 };
+        let ctx      = match it.next_bytes() { Some(b) => parse_u64(b), None => 16384 };
+        let loops    = match it.next_bytes() { Some(b) => parse_u64(b), None => 2 };
+        let kv_code  = match it.next_bytes() { Some(b) => parse_u64(b), None => 1 };
+        let ub       = bf16_pick_ubatch(free_mib, ctx, loops, kv_code);
+        let batch: u64 = if ub >= 256 { 512 } else if ub >= 128 { 512 } else { 256 };
+        let res      = bf16_reserve_mib(ctx, loops, kv_code, ub);
+        let mask     = bf16_plan_gpu_mask(free_mib, ctx, loops, kv_code, ub);
+        let all52: u64 = (1u64 << 52) - 1u64;
+        let cpu_mask = all52 ^ mask;
+        let gpu_l    = bf16_mask_count(mask);
+        let rec_l    = bf16_mask_rec_count(mask);
+        let gpu_mib  = bf16_mask_mib(mask);
+        let out_gpu  = bf16_output_on_gpu(free_mib, ctx, loops, kv_code, ub, mask);
+        let v_gpu    = bf16_virtual_gpu_layers(mask, loops);
+        let v_tot    = 28 + 24 * (if loops < 1 { 1 } else if loops > 4 { 4 } else { loops });
+        println!("{{\"gpu_layers\":{},\"rec_gpu_layers\":{},\"gpu_virtual_layers\":{},\"total_virtual_layers\":{},\"gpu_mask\":{},\"cpu_mask\":{},\"output_on_gpu\":{},\"gpu_mib\":{},\"reserve_mib\":{},\"batch\":{},\"ubatch\":{},\"threads_batch\":12,\"load_mode\":\"none\"}}",
+            gpu_l, rec_l, v_gpu, v_tot, mask, cpu_mask, out_gpu, gpu_mib, res, batch, ub);
+        return 0;
+    }
+
+    println!("{{\"error\":\"unknown_cmd\"}}");
+    2
+}

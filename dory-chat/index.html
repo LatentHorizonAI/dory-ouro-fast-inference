@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="session" content="__SESSION__"><title>Dory Chat</title>
+ <link rel="icon" href="/wave.svg"><link rel="stylesheet" href="/style.css">
+ <link rel="stylesheet" href="/framework.css"><link rel="stylesheet" href="/renderer.css">
+ <script defer src="/marked.umd.js"></script><script defer src="/renderer.js"></script><script defer src="/html-artifacts.js"></script><script defer src="/pictures.js"></script><link rel="stylesheet" href="/chat-history.css"><script defer src="/chat-search.js"></script><script defer src="/chat-history.js"></script><script defer src="/dory-workers.js"></script><script defer src="/chat.js"></script><script defer src="/hotreload.js"></script>
+<link rel="stylesheet" href="/html-artifacts.css">
+<link rel="stylesheet" href="/persistent-autonomy.css">
+<script defer src="/persistent-autonomy.js"></script>
+</head>
+<body>
+<aside id="side">
+ <div class="brand"><img src="/wave.svg" width="33" height="33" alt="">Dory Chat<button id="hide" aria-label="Hide conversations" title="Hide conversations">‹</button></div>
+ <button id="new"><span>＋</span> New chat</button>
+ <div class="captionRow"><div class="caption">Recent chats <span id="chatCount"></span></div><button id="browseChats" type="button" title="Browse and pick from all chats (Ctrl+Shift+K)">All</button></div>
+ <nav id="history" aria-label="Chat history"></nav>
+ <div class="device">
+  <strong><span class="dot"></span> <span id="deviceHost">This laptop · RTX 2060</span></strong><small id="deviceInfo">Runs on this laptop</small>
+  <label class="check" title="Keep the model loaded between requests"><input id="keepWarm" type="checkbox" checked>Keep warm</label>
+  <div class="deviceActions"><button id="warm" title="Load the selected model and loop count now">Warm up</button><button id="release" title="Free model memory">Unload</button></div>
+  <div class="deviceActions" style="margin-top:6px"><button id="cleanZombies" type="button" style="width:100%" title="Find and close orphaned/zombie local Dory or Ouro worker processes without touching this chat">Close zombie workers</button></div>
+ </div>
+</aside>
+<button id="shade" tabindex="-1" aria-label="Close conversations"></button>
+<main>
+ <header>
+  <button id="menu" title="Show conversations" aria-label="Show conversations">☰</button>
+  <div class="heading"><b id="modelTitle">Dory 2.0 <i>4B</i></b><small id="modelSub">NVIDIA Nemotron Labs</small></div>
+  <div class="controls">
+   <select id="model" aria-label="Choose model precision" title="Which version of Dory or Ouro answers"><option value="q4">4-bit · Fast</option><option value="q5">5-bit · Balanced</option><option value="q6" selected>6-bit · Q6_K</option><option value="q7">7-bit · Q7_K_M</option><option value="q8">8-bit · Q8_0</option><option value="q9">9-bit · Q9_K_M</option><option value="bf">16-bit · BF16 (Rattle)</option><option value="ouro14">Ouro 1.4B · 4-bit W4G64 (Local · Fastest)</option><option value="ouro14q5">Ouro 1.4B · 5-bit W5G64 (Local · High Accuracy)</option><option value="ouro14fp16">Ouro 1.4B · Unquantized FP16 (from BF16 · Local)</option><option value="ouro26">Ouro 2.6B · 4-bit W4G64 (Local)</option><option value="ouro26q5">Ouro 2.6B · 5-bit W5G64 (Local · High Accuracy)</option><option value="ouro26fp16">Ouro 2.6B · Unquantized FP16 (from BF16 · GPU+CPU)</option><option value="jbf">Jetson 64GB · BF16</option><option value="jq8">Jetson 64GB · Q8_0</option><option value="jq6">Jetson 64GB · Q6_K</option><option value="jq5">Jetson 64GB · Q5_K_M</option><option value="jq4">Jetson 64GB · Q4_K_M</option><option value="jq3">Jetson 64GB · Q3_K_M (3-bit)</option><option value="jdpk">Jetson 64GB · DoryPack-W4 (Fastest)</option><option value="jdpk3">Jetson 64GB · DoryPack-W3 (3-bit Ultra-Fast)</option></select>
+   <select id="loops" aria-label="Loop count K" title="How many times Dory or Ouro runs its repeated layers. More loops think harder and take longer">
+    <option value="1">1 loop</option><option value="2" selected>2 loops</option><option value="3">3 loops</option><option value="4">4 loops</option><option value="5" data-ouro-only="1" hidden disabled>5 loops · experimental</option><option value="6" data-ouro-only="1" hidden disabled>6 loops · experimental</option><option value="7" data-ouro-only="1" hidden disabled>7 loops · experimental</option><option value="8" data-ouro-only="1" hidden disabled>8 loops · experimental</option>
+   </select>
+   <select id="earlyExit" hidden aria-label="Ouro adaptive early exit" title="Ouro early-exit gate threshold: 1.0 uses all selected passes; lower values exit earlier on easier tokens">
+    <option value="1" selected>Full passes (1.0)</option><option value="0.9">Early exit 0.90</option><option value="0.75">Early exit 0.75</option><option value="0.5">Early exit 0.50</option>
+   </select>
+   <select id="ctx" aria-label="Context size" title="How much of the chat the model can see at once"><option value="4096">4K context</option><option value="8192">8K context</option><option value="16384">16K context</option><option value="32768" selected>32K context</option><option value="65536">64K context</option><option value="131072">128K context</option><option value="262144">256K context</option></select>
+   <select id="overflow" aria-label="When the chat is too long" title="What happens when the chat no longer fits in the context"><option value="summary" selected>Summarise and carry on</option><option value="middle">Remove the middle</option><option value="truncate">Remove the oldest</option><option value="off">Stop when full</option></select>
+   <button id="precontextBtn" type="button" title="Edit system prompt / precontext (shorter precontext makes 16-bit prefill much faster)" aria-haspopup="dialog">Precontext</button>
+  </div>
+ </header>
+ <div id="flow">
+  <section id="welcome">
+   <img src="/wave.svg" alt="" width="64" height="64">
+   <h1>What’s on your mind?</h1><p id="welcomeSub">Run Dory on this laptop.</p>
+   <div class="ideas">
+    <button data-prompt="Explain how a looped transformer reuses its layers in plain English."><strong>Explain a concept</strong><small>How do looped transformers work?</small></button>
+    <button data-prompt="Write a short Python example that measures elapsed time with perf_counter and explain it."><strong>Write code</strong><small>Measure elapsed time in Python</small></button>
+   </div>
+  </section>
+  <section id="messages" role="log" aria-live="polite"></section>
+ </div>
+ <footer>
+  <div id="activity" role="status"></div>
+  <div class="composer" id="composer">
+   <div id="attached" hidden></div>
+   <textarea rows="1" id="prompt" placeholder="Message Dory…" aria-label="Message Dory"></textarea>
+   <div class="line">
+    <button id="attach" type="button" aria-label="Attach a picture" title="Attach a picture. You can also paste one or drop it here">
+     <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><circle cx="7" cy="8" r="1.5"/><path d="M3 14.5l4.2-3.7 2.8 2.4 3.4-3.7 4 4"/></svg>
+    </button>
+    <input id="pictureFile" type="file" accept="image/*" multiple hidden>
+    <div class="options">
+     <label class="check"><input id="think" type="checkbox">Reasoning</label>
+     <label class="check" id="toolsLabel" title="Let Dory read and write files, run commands and open programs on this PC. It does not ask first."><input id="tools" type="checkbox">Tools</label>
+     <label class="check" id="computerLabel" title="Enable Tools first"><input id="computer" type="checkbox" disabled>Computer</label>
+     <label class="check" id="autonomousLabel" title="Keep working until the whole request is finished, without stopping to ask."><input id="autonomous" type="checkbox">Autonomous</label>
+     <div class="mcpChoice">
+      <label class="check" id="mcpLabel"><input id="mcp" type="checkbox" disabled>MCP</label>
+      <button id="settings" aria-label="MCP settings" title="MCP settings" aria-haspopup="dialog">
+       <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 5h4m4 0h8M2 15h8m4 0h4"/><circle cx="8" cy="5" r="2.4"/><circle cx="12" cy="15" r="2.4"/></svg>
+      </button>
+     </div>
+    </div>
+    <div class="jetsonChoice">
+     <button id="consultJetson" type="button" title="Explicitly consult the Jetson Dory model over the local SSH tunnel (127.0.0.1:8080). Preserves your local model and MCP connection.">Jetson BF16</button>
+     <button id="jetsonSettings" type="button" aria-label="Jetson server settings" title="Inspect or safely reconfigure Jetson model/quantization, context length, and passes/loops" aria-haspopup="dialog">
+      <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 5h4m4 0h8M2 15h8m4 0h4"/><circle cx="8" cy="5" r="2.4"/><circle cx="12" cy="15" r="2.4"/></svg>
+     </button>
+    </div>
+    <button id="pasteHtml" type="button" title="Paste text, HTML or a picture into the message box">Paste</button>
+    <button id="send" aria-label="Send message" title="Send message">↑</button>
+   </div>
+   <div id="mcpNotice" hidden></div>
+  </div>
+  <div class="hint"><span>Enter to send <em>·</em> Shift + Enter for a new line <em>·</em> </span><span id="meter" role="meter" aria-label="Context used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="bar"><span id="meterFill"></span></span><span id="meterText">32K context</span></span> <em>·</em> Chats saved on this device</div>
+ </footer>
+</main>
+<dialog id="config" aria-labelledby="configTitle">
+ <div class="dialogHead"><h2 id="configTitle">MCP connection</h2><button id="closeConfig" aria-label="Close settings">×</button></div>
+ <p>Choose local or cloud access, then save and connect. Tools, Computer and MCP keep your chosen settings until you switch them off. Tools run automatically in bypass mode.</p>
+ <div id="connection" role="status">Checking connection…</div>
+ <div id="presets" hidden></div>
+ <label for="serverName">Display name</label>
+ <input id="serverName" placeholder="My tool server" autocomplete="off" maxlength="128">
+ <label for="serverUrl">Server URL</label>
+ <input id="serverUrl" type="url" placeholder="https://example.org/mcp" autocomplete="off" spellcheck="false">
+ <label for="serverAuth">Login method</label>
+ <select id="serverAuth"><option value="Bearer">Access token</option><option value="Basic">Username and password</option><option value="None">No login</option></select>
+ <div id="bearerFields"><label for="serverToken">Access token</label>
+ <input id="serverToken" type="password" autocomplete="new-password" placeholder="Paste a token" spellcheck="false"></div>
+ <div id="basicFields" hidden><label for="serverUsername">Username</label>
+ <input id="serverUsername" autocomplete="off" spellcheck="false" placeholder="Username">
+ <label for="serverPassword">Password</label>
+ <input id="serverPassword" type="password" autocomplete="new-password" placeholder="Password" spellcheck="false"></div>
+ <p id="credentialHint">Saving keeps your existing login. Enter new details only to replace it.</p>
+ <details id="toolList" hidden><summary id="toolSummary">Available tools</summary><ul></ul></details>
+ <div id="configMessage" role="status"></div>
+ <div class="dialogActions">
+  <button id="disconnect">Disconnect</button>
+  <button id="testConfig" title="Check the saved connection again">Reconnect</button>
+  <button id="saveConfig" class="primary">Save &amp; connect</button>
+ </div>
+</dialog>
+<dialog id="jetsonConfig" aria-labelledby="jetsonConfigTitle">
+ <div class="dialogHead"><h2 id="jetsonConfigTitle">Jetson Dory settings</h2><button id="closeJetsonConfig" aria-label="Close Jetson settings">×</button></div>
+ <p class="jetsonMeta">Model/quantization, context length, and passes/loops are <strong>startup-only</strong> settings on Jetson llama-server and require a safe server restart when idle. Your local MSI model and SG MCP stay untouched.</p>
+ <div id="jetsonStatus" role="status">Checking Jetson status…</div>
+ <label for="jetsonModel">Jetson Dory model / quantization</label>
+ <select id="jetsonModel">
+  <option value="bf16">16-bit BF16 (Full Precision · 7.68 GiB)</option>
+  <option value="q8_0">8-bit Q8_0 (Near-Lossless · 4.09 GiB)</option>
+  <option value="q6_k">6-bit Q6_K-Q8IO (High Quality · 3.34 GiB)</option>
+  <option value="q5_k_m">5-bit Q5_K_M-Q8IO (Balanced · 3.05 GiB)</option>
+  <option value="dorypack_w4">4-bit DoryPack-W4G64 (Non-GGUF SM-87 Fastest Accurate · 2.19 GiB)</option>
+  <option value="dorypack_w3">3-bit DoryPack-W3G64 (Non-GGUF SM-87 Ultra-Fast · 1.82 GiB)</option>
+  <option value="q4_k_m">4-bit Q4_K_M-Q8IO (Fast GGUF · 2.79 GiB)</option>
+  <option value="q3_k_m">3-bit Q3_K_M-Q8IO (Compact GGUF · 2.37 GiB)</option>
+ </select>
+ <label for="jetsonCtx">Jetson context length (startup -c)</label>
+ <select id="jetsonCtx">
+  <option value="4096">4K (4,096 tokens)</option>
+  <option value="8192">8K (8,192 tokens)</option>
+  <option value="16384">16K (16,384 tokens)</option>
+  <option value="32768">32K (32,768 tokens)</option>
+  <option value="65536" selected>64K (65,536 tokens)</option>
+  <option value="131072">128K (131,072 tokens)</option>
+  <option value="196608">192K (196,608 tokens)</option>
+  <option value="262144">256K (262,144 tokens)</option>
+ </select>
+ <label for="jetsonLoops">Passes / loops (dory2.num_loops)</label>
+ <select id="jetsonLoops">
+  <option value="1">1 loop (52 virtual layers · fastest)</option>
+  <option value="2">2 loops (76 virtual layers · balanced)</option>
+  <option value="3">3 loops (100 virtual layers)</option>
+  <option value="4" selected>4 loops (124 virtual layers · deepest)</option>
+ </select>
+ <div id="jetsonConfigMessage" role="status"></div>
+ <div class="dialogActions">
+  <button id="jetsonRefresh" type="button">Refresh</button>
+  <button id="jetsonApply" type="button" class="primary">Apply &amp; safe restart</button>
+ </div>
+</dialog>
+<dialog id="precontextDialog" aria-labelledby="precontextTitle">
+ <div class="dialogHead"><h2 id="precontextTitle">Precontext (System Prompt)</h2><button id="closePrecontext" type="button" aria-label="Close precontext editor">×</button></div>
+ <p class="precontextNote">Sent before your messages. Kept ultra-short by default so 16-bit BF16 prefill stays fast. Edit freely or click <strong>Reset to default</strong> anytime.</p>
+ <div id="precontextMeta" role="status">Default</div>
+ <label for="precontextText">System prompt</label>
+ <textarea id="precontextText" rows="7" maxlength="16000" placeholder="System prompt sent before your messages…"></textarea>
+ <div id="precontextMessage" role="status"></div>
+ <div class="dialogActions">
+  <button id="resetPrecontext" type="button">Reset to default</button>
+  <button id="savePrecontext" type="button" class="primary">Save</button>
+ </div>
+</dialog>
+<dialog id="allChatsDialog" aria-labelledby="allChatsTitle">
+ <div class="dialogHead"><h2 id="allChatsTitle">Recent &amp; saved chats <span id="allChatsCount"></span></h2><button id="closeAllChats" aria-label="Close chats browser">×</button></div>
+ <div class="allChatsBar">
+  <input id="allChatsFilter" type="search" placeholder="Filter by title or message…" autocomplete="off" spellcheck="false">
+  <select id="allChatsSort" aria-label="Sort chats">
+   <option value="recent">Most recent</option>
+   <option value="messages">Most messages</option>
+   <option value="title">A–Z</option>
+  </select>
+ </div>
+ <div id="allChatsKept" hidden>
+  <span id="allChatsKeptText"></span>
+  <button id="allChatsLoadKept" type="button" class="primary">Load saved chats</button>
+ </div>
+ <div id="allChatsList" role="list"></div>
+</dialog>
+</body></html>
